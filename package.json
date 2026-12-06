@@ -14,6 +14,7 @@
     "contracts:deploy:mainnet": "hardhat run scripts/deploy-factory.ts --network robinhoodMainnet"
   },
   "dependencies": {
+    "@vercel/analytics": "^1.5.0",
     "dotenv": "^16.4.7",
     "ethers": "^6.13.4",
     "lucide-react": "^0.468.0",
