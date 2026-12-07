@@ -151,7 +151,7 @@ function AlertsView(p: ViewProps) {
 
       <small className="help">
         {p.checkedAt ? `Last checked ${when(p.checkedAt)}. ` : ''}Alerts cover the last {ALERT_DAYS} days. Alerts are de-duplicated: the same on-chain event is one alert however often it is re-read. Read status is stored only in this browser, per chain and vault.
-        Unauthorized-recipient and blocked-attempt alerts depend on reverted transactions from the block explorer; spending-limit warnings use the agent&apos;s native-coin daily limit (ERC-20 daily usage is vault-wide and is not read here). AgentGuard never pauses, revokes or changes anything because of an alert.
+        Unauthorized-recipient and blocked-attempt alerts depend on reverted transactions from the block explorer; spending-limit warnings use the agent&apos;s native-coin daily limit (ERC-20 daily usage is vault-wide and is not read here). <span className="nowrap">AgentGuard</span> never pauses, revokes or changes anything because of an alert.
       </small>
     </>
   );

@@ -182,7 +182,7 @@ function AgentProfilesView(p: Props) {
             </div>
 
             <section className="panel">
-              <div className="panel-head"><div><h3>Approved recipients</h3><p>AgentGuard V1 applies the recipient list vault-wide, so it is shared by every agent, not just this one.</p></div></div>
+              <div className="panel-head"><div><h3>Approved recipients</h3><p><span className="nowrap">AgentGuard</span> V1 applies the recipient list vault-wide, so it is shared by every agent, not just this one.</p></div></div>
               {sec.recipients === null ? <p className="empty">Approved recipients are unavailable right now.</p> : sec.recipients.length ? sec.recipients.map(a => <div className="addr-row" key={a}><code>{a}</code><button className="link" aria-label="Copy recipient address" onClick={() => p.onCopy(a)}>Copy</button></div>) : <p className="empty">No recipient addresses approved, so this agent cannot send anything yet.</p>}
             </section>
 

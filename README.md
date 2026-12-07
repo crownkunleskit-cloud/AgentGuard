@@ -167,3 +167,7 @@ A new **Spending Analytics** page (sidebar, below Security Alerts) shows how reg
 - Different tokens are never added together. Decimals come from each token's own `decimals()` read (one read per distinct token, cached for the session); if it cannot be read, raw units are shown, never an assumed 18. No USD values are shown because AgentGuard has no price source.
 - Limit utilization reuses the live `agents(address)` read from Agent Health. ERC-20 daily limits are vault-wide and are not read, so only native-coin utilization is shown.
 - Isolated: `app/lib/spendingAnalytics.ts` (pure logic), `app/components/SpendingAnalytics.tsx` (UI with its own error boundary), `test/spendingAnalytics.test.ts`, appended `.sa-*` styles, and a small wiring change in `app/page.tsx`. No polling and no new environment variables.
+
+## Advanced Insights
+
+Every feature is open to every user. No token balance, membership or tier is checked. The **Advanced Insights** page adds extra analytics, monitoring, posture checks and CSV/JSON reports, computed from the vault data the app already loads.

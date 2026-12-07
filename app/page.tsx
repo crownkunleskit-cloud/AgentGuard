@@ -5,6 +5,7 @@ import { BrowserProvider, Contract, Interface, JsonRpcProvider, formatEther, par
 import { Activity, Bot, ChevronRight, CircleAlert, Copy, ExternalLink, Fingerprint, Bell, HeartPulse, LockKeyhole, Pause, Play, Plus, Power, RefreshCw, TrendingUp, ShieldAlert, SlidersHorizontal, ShieldCheck, Wallet, X } from 'lucide-react';
 import Landing from './components/Landing';
 import { Brand } from './components/Mark';
+import { BoltMeter, CREED, LOCKS, LockIcon } from './components/Locks';
 import { blockscoutSource, scanLogs, type LogSource, type RawLog } from './lib/logScan';
 import { buildEntries, fetchFailedTxs, filterEntries, type FailedTx, type LogEntry, type LogFilter, type ParsedLog } from './lib/activityLog';
 import AgentHealthView, { type HealthPermissions } from './components/AgentHealth';
@@ -12,6 +13,7 @@ import AgentRiskView from './components/AgentRisk';
 import AgentProfilesSection from './components/AgentProfiles';
 import SecurityAlertsSection from './components/SecurityAlerts';
 import SpendingAnalyticsSection from './components/SpendingAnalytics';
+import HolderInsightsSection from './components/HolderInsights';
 import { computeRisk } from './lib/agentRisk';
 import { computeHealth, currentPermissions, type FailedDataState, type LiveAgent } from './lib/agentHealth';
 
@@ -21,7 +23,7 @@ type Agent = { address: string; registered: boolean; paused: boolean; maxNativeP
 type EventRow = { title: string; detail: string; hash: string; block: number; kind: 'good' | 'bad' | 'neutral' };
 type AgentsState = 'loading' | 'ok' | 'error';
 const LOG_FILTERS: { id: LogFilter; label: string }[] = [{ id: 'all', label: 'All activity' }, { id: 'transaction', label: 'Transactions' }, { id: 'agent', label: 'Agent activity' }, { id: 'security', label: 'Security events' }];
-type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Settings';
+type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Advanced Insights' | 'Settings';
 type Modal = 'agent' | 'recipient' | 'token' | 'fund' | 'withdraw' | 'limits' | 'revoke' | '';
 
 /* ───────── Contracts and network: unchanged from the original build ───────── */
@@ -66,8 +68,12 @@ const NAV: { page: Page; icon: React.ReactNode }[] = [
   { page: 'Agent Profiles', icon: <ShieldCheck /> },
   { page: 'Security Alerts', icon: <Bell /> },
   { page: 'Spending Analytics', icon: <TrendingUp /> },
+  { page: 'Advanced Insights', icon: <ShieldCheck /> },
   { page: 'Settings', icon: <LockKeyhole /> },
 ];
+
+// Sidebar section headings, shown above the first page of each group. Presentation only.
+const NAV_GROUPS: Partial<Record<Page, string>> = { 'Overview': 'Control', 'Agent Health': 'Monitoring' };
 
 const MODAL_COPY: Record<Exclude<Modal, ''>, { title: string; text: string }> = {
   agent: { title: 'Register an agent', text: 'Register the wallet address your AI agent will use to call the protected vault. Never share its private key.' },
@@ -118,6 +124,7 @@ export default function Home() {
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [search, setSearch] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false); // small-screen navigation drawer
 
   /* ───────── Wallet and contract logic: unchanged from the original build ───────── */
   const notify = (s: string) => { setToast(s); window.setTimeout(() => setToast(''), 3500); };
@@ -222,7 +229,7 @@ export default function Home() {
   useEffect(() => { if (!window.ethereum) return; const onAccounts = (a: string[]) => { setAccount(a[0] || ''); setVaultAddress(''); }; const onChain = (c: string) => { setChain(Number(c)); setVaultAddress(''); }; window.ethereum.on?.('accountsChanged', onAccounts); window.ethereum.on?.('chainChanged', onChain); return () => { window.ethereum?.removeListener?.('accountsChanged', onAccounts); window.ethereum?.removeListener?.('chainChanged', onChain); }; }, []);
   useEffect(() => { let live = true; (async () => { if (!account || !chain || !factoryAddress || !chainId || chain !== chainId) return; try { const c = new Contract(factoryAddress, FACTORY_ABI, provider()); const v = await c.vaultOf(account); if (live && v !== ZERO) setVaultAddress(v); else if (live) setVaultAddress(''); } catch (e: any) { notify('Could not read factory. Check the configured factory address and network.'); } })(); return () => { live = false; }; }, [account, chain, provider]);
   useEffect(() => { setLogs([]); setLogsState('loading'); setLogsError(''); setLogsNote(''); setLogLimit(100); }, [vaultAddress]);
-  useEffect(() => { if ((page === 'Activity' || page === 'Agent Health' || page === 'Risk Insights' || page === 'Agent Profiles' || page === 'Security Alerts' || page === 'Spending Analytics') && vaultAddress && account && chain === chainId) loadLogs(); }, [page, vaultAddress, account, chain, loadLogs]);
+  useEffect(() => { if ((page === 'Activity' || page === 'Agent Health' || page === 'Risk Insights' || page === 'Agent Profiles' || page === 'Security Alerts' || page === 'Spending Analytics' || page === 'Advanced Insights') && vaultAddress && account && chain === chainId) loadLogs(); }, [page, vaultAddress, account, chain, loadLogs]);
   useEffect(() => { healthRun.current++; setHealthLive(null); setHealthBusy(false); }, [vaultAddress]);
 
   // Agent Health: every agent ever registered (from the logs, so revoked agents are included) plus the live-registered ones.
@@ -231,7 +238,7 @@ export default function Home() {
   // Live reads (authorization, pause state, approved recipients/tokens) run each time the page opens or is refreshed. A failed read is
   // recorded as a failure (shown as Unknown / Unavailable), never as "not registered" or "none".
   useEffect(() => {
-    if ((page !== 'Agent Health' && page !== 'Risk Insights' && page !== 'Agent Profiles' && page !== 'Security Alerts' && page !== 'Spending Analytics') || !vaultAddress || !account || chain !== chainId) return;
+    if ((page !== 'Agent Health' && page !== 'Risk Insights' && page !== 'Agent Profiles' && page !== 'Security Alerts' && page !== 'Spending Analytics' && page !== 'Advanced Insights') || !vaultAddress || !account || chain !== chainId) return;
     const vault = vaultAddress; const run = ++healthRun.current; setHealthBusy(true);
     (async () => {
       const live = new Map<string, LiveAgent>(); let globalPaused: boolean | null = null; let permissions: HealthPermissions | null = null;
@@ -312,22 +319,28 @@ export default function Home() {
 
   return (
     <div className="app">
-      <aside className="rail">
-        <Brand />
+      <aside className={`rail ${menuOpen ? 'is-open' : ''}`}>
+        <div className="rail-head">
+          <Brand />
+          <button className="menu-btn" aria-expanded={menuOpen} aria-controls="workspace-nav" onClick={() => setMenuOpen(o => !o)}>{menuOpen ? 'Close' : 'Menu'}<span>{page}</span></button>
+        </div>
         <div className="rail-ws">
           <b>Personal workspace</b>
           <span>Robinhood Chain {networkName.toLowerCase()}</span>
         </div>
-        <nav aria-label="Workspace">
+        <nav aria-label="Workspace" id="workspace-nav">
           {NAV.map(n => (
-            <button key={n.page} onClick={() => setPage(n.page)} className={page === n.page ? 'on' : ''} aria-current={page === n.page ? 'page' : undefined}>
-              {n.icon}{n.page}
-            </button>
+            <div key={n.page} className="rail-item">
+              {NAV_GROUPS[n.page] && <p className="rail-group">{NAV_GROUPS[n.page]}</p>}
+              <button onClick={() => { setPage(n.page); setMenuOpen(false); }} className={page === n.page ? 'on' : ''} aria-current={page === n.page ? 'page' : undefined}>
+                {n.icon}{n.page}
+              </button>
+            </div>
           ))}
         </nav>
         <div className="rail-foot">
-          <b>AgentGuard V1</b>
-          <span>On-chain permission vault</span>
+          <b><span className="nowrap">AgentGuard</span> V1</b>
+          <span>Professional Agentic Firewall</span>
           <a href="/agent">Agent execution tool</a>
         </div>
       </aside>
@@ -348,7 +361,9 @@ export default function Home() {
 
         {!vaultAddress ? (
           <section className="create">
-            <div className="orbit" aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
+            <ol className="lock-stack" aria-label="The five locks">
+              {LOCKS.map((l, i) => <li key={l.id}><LockIcon n={i} /><em>{l.id}</em><strong>{l.name}</strong><span>{l.rule}</span></li>)}
+            </ol>
             <div className="create-copy">
               <p className="kicker">Wallet connected: <span className="mono">{short(account)}</span></p>
               <h2>Create your protected vault.</h2>
@@ -390,11 +405,37 @@ export default function Home() {
               <>
                 <div className="intro">
                   <div>
-                    <h2>Your agents, under control.</h2>
+                    <h2>{CREED}</h2>
                     <p>Every permission is enforced by the vault contract, not this dashboard.</p>
                   </div>
                   <button className="btn btn-ghost btn-sm" disabled={busy} onClick={refresh}><RefreshCw size={14} className={busy ? 'spin' : ''} /> Refresh</button>
                 </div>
+                <ol className="lockbar" aria-label="The five locks on this vault">
+                  {(() => {
+                    // Read-only summary of state this page already holds.
+                    const known = agentsState === 'ok' || agents.length > 0;
+                    const unknown = agentsState === 'loading' ? '…' : '—';
+                    const pausedAgents = agents.filter(a => a.paused).length;
+                    const limit = (k: 'maxNativePerTx' | 'maxNativePerDay') => !known ? unknown : agents.length === 0 ? '—' : agents.length === 1 ? money(agents[0][k]) : 'Per agent';
+                    const rows: { value: string; note: string; to: Page; stop?: boolean }[] = [
+                      { value: known ? `${agents.length} registered` : unknown, note: 'Agent registration', to: 'My agents' },
+                      { value: paused ? 'Emergency paused' : !known ? 'Global pause off' : pausedAgents ? `${pausedAgents} agent${pausedAgents === 1 ? '' : 's'} paused` : 'Not paused', note: 'Emergency pause', to: 'My agents', stop: paused },
+                      { value: known ? `${recipients.length} approved` : unknown, note: 'Approved recipients', to: 'Permissions' },
+                      { value: limit('maxNativePerTx'), note: 'Per-transaction limit', to: 'My agents' },
+                      { value: limit('maxNativePerDay'), note: 'Daily spending limit', to: 'My agents' },
+                    ];
+                    return rows.map((r, i) => (
+                      <li key={LOCKS[i].id}>
+                        <button className={r.stop ? 'is-stop' : ''} onClick={() => setPage(r.to)}>
+                          <LockIcon n={i} />
+                          <em>{LOCKS[i].id} {LOCKS[i].name}</em>
+                          <strong>{r.value}</strong>
+                          <span>{r.note}</span>
+                        </button>
+                      </li>
+                    ));
+                  })()}
+                </ol>
                 <dl className="stats">
                   <div><dt>Registered agents</dt><dd>{agentsState === 'ok' || agents.length ? agents.length : agentsState === 'loading' ? '…' : '—'}</dd></div>
                   <div><dt>Approved recipients</dt><dd>{recipients.length}</dd></div>
@@ -457,7 +498,7 @@ export default function Home() {
                     )) : <p className="empty">No token contracts approved.</p>}
                   </section>
                 </div>
-                <div className="notice"><ShieldAlert size={19} /><div><b>V1 execution scope</b><p>AgentGuard V1 allows native coin transfers and direct ERC-20 transfers only. It does not execute DEX swaps, approve spenders, or run arbitrary contract calls.</p></div></div>
+                <div className="notice"><ShieldAlert size={19} /><div><b>V1 execution scope</b><p><span className="nowrap">AgentGuard</span> V1 allows native coin transfers and direct ERC-20 transfers only. It does not execute DEX swaps, approve spenders, or run arbitrary contract calls.</p></div></div>
               </>
             )}
 
@@ -569,6 +610,16 @@ export default function Home() {
               />
             )}
 
+            {page === 'Advanced Insights' && (
+              <HolderInsightsSection
+                loading={!healthLive || (logsState === 'loading' && !logs.length) || healthAddrs.some(a => !healthLive.live.has(a))}
+                wrongChain={chain !== chainId} chain={chain} chainId={chainId} vault={vaultAddress}
+                live={healthLive} entries={logsState === 'ok' ? logs : null} failedState={failedState} knownAgents={agents.map(a => a.address)}
+                refreshing={busy || healthBusy || logsState === 'loading'} onRefresh={refreshHealth}
+                short={short} nativeSymbol={SYMBOL}
+              />
+            )}
+
             {page === 'Settings' && (
               <>
                 <section className="panel">
@@ -578,7 +629,7 @@ export default function Home() {
                   <div className="setting"><div><b>Vault contract</b><p className="mono">{vaultAddress}</p></div><button className="btn btn-ghost btn-sm" onClick={() => copy(vaultAddress)}><Copy size={14} /> Copy</button></div>
                   <div className="setting"><div><b>Network</b><p>Configured chain ID: {chainId}. Connected wallet chain ID: {chain}.</p></div><span className={`pill ${chain === chainId ? '' : 'pill-stop'}`}>{chain === chainId ? 'Matched' : 'Wrong network'}</span></div>
                 </section>
-                <div className="notice"><CircleAlert size={19} /><div><b>Security reminder</b><p>Only assets held by this vault are protected. Assets left in an ordinary agent wallet are not intercepted or protected by AgentGuard. Review and independently audit contracts before mainnet use.</p></div></div>
+                <div className="notice"><CircleAlert size={19} /><div><b>Security reminder</b><p>Only assets held by this vault are protected. Assets left in an ordinary agent wallet are not intercepted or protected by <span className="nowrap">AgentGuard</span>. Review and independently audit contracts before mainnet use.</p></div></div>
               </>
             )}
           </>
@@ -681,7 +732,7 @@ function EventList({ rows }: { rows: EventRow[] }) {
       {rows.map((e, i) => (
         <div className={`event ${e.kind === 'good' ? 'event-good' : ''}`} key={`${e.hash}-${i}`}>
           <i aria-hidden="true" />
-          <div><b>{e.title}</b><small>{e.detail} · Block {e.block}</small></div>
+          <div><b>{e.title}{e.kind === 'good' && <BoltMeter />}</b><small>{e.detail} · Block {e.block}</small></div>
           {explorer && <a title="Open transaction in explorer" aria-label="Open transaction in explorer" href={`${explorerBase}/tx/${e.hash}`} target="_blank" rel="noreferrer"><ExternalLink size={14} /></a>}
         </div>
       ))}

@@ -90,7 +90,7 @@ export default function AgentExecutionPage() {
       </header>
 
       <section className="tool-card">
-        <p className="kicker">AgentGuard V1, {NETWORK_NAME.toLowerCase()} tool</p>
+        <p className="kicker"><span className="nowrap">AgentGuard</span> V1, {NETWORK_NAME.toLowerCase()} tool</p>
         <h1>Agent transaction execution</h1>
         <p className="tool-lede">This page is for the registered agent wallet only. The vault contract enforces the recipient allowlist, pause state and spending limits. It does not expose or request private keys.</p>
 

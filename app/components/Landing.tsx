@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { CircleAlert, Wallet } from 'lucide-react';
 import Rings, { type RingsHandle, type Verdict } from './Rings';
-import Guilloche from './Guilloche';
 import { Brand } from './Mark';
+import { BoltMeter, CREED, LOCKS, LockIcon } from './Locks';
 
 type Props = {
   onConnect: () => void;
@@ -15,14 +15,6 @@ type Props = {
   symbol: string;
   configMissing: boolean;
 };
-
-const LOCKS = [
-  ['Registered agent', 'Only wallets you registered can ask the vault to send anything.'],
-  ['Not paused', 'Pause one agent or all of them. A paused agent sends nothing.'],
-  ['Approved recipient', 'Funds only go to addresses on your list.'],
-  ['Per-transaction limit', 'A ceiling on any single transfer.'],
-  ['Daily limit', 'A ceiling on what one agent can move in a day.'],
-];
 
 const STOPPED = [
   'wallet is not a registered agent',
@@ -48,9 +40,9 @@ const COMPARE = [
   ['Getting funds back', 'Depends on the agent’s key', 'The owner withdraws at any time'],
 ];
 
-const STEPS = [
+const STEPS: [name: string, text: ReactNode][] = [
   ['Create your vault', 'One transaction deploys a vault contract controlled by your wallet. One vault per owner.'],
-  ['Fund it and register your agent', 'Send funds to the vault, then register the wallet address your agent signs with. AgentGuard never sees its private key.'],
+  ['Fund it and register your agent', <>Send funds to the vault, then register the wallet address your agent signs with. <span className="nowrap">AgentGuard</span> never sees its private key.</>],
   ['Set the rules', 'Limits per transaction and per day for each agent, the addresses it may pay and the tokens it may move.'],
   ['Point your agent at the vault', 'The agent calls the vault instead of sending from its own wallet. The contract checks the rest.'],
 ];
@@ -71,18 +63,6 @@ const SEED: Verdict[] = [
 ];
 
 const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
-
-/* The mechanism in miniature, with one ring picked out. Ties each lock in the list to its ring in the hero. */
-function LockGlyph({ n }: { n: number }) {
-  return (
-    <svg className="lock-glyph" viewBox="0 0 52 52" width="52" height="52" aria-hidden="true" focusable="false">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <circle key={i} cx="26" cy="26" r={6 + i * 4.6} fill="none" stroke={i === n ? '#D9B26A' : '#364050'} strokeWidth={i === n ? 2 : 1} />
-      ))}
-      <circle cx="26" cy="26" r="2" fill="#EEF0F2" />
-    </svg>
-  );
-}
 
 export default function Landing({ onConnect, networkName, chainId, factoryAddress, explorer, symbol, configMissing }: Props) {
   const rings = useRef<RingsHandle>(null);
@@ -116,8 +96,9 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
         <div className="hero-rings"><Rings ref={rings} highlight={lock} onVerdict={onVerdict} /></div>
         <div className="wrap">
           <div className="hero-copy">
-            <h1>Five locks between your agent and your funds.</h1>
-            <p className="lede">AgentGuard is an on-chain vault for the money your AI agent operates. The contract checks every transfer against rules you set. Pass all five and it sends. Fail one and it never leaves the vault.</p>
+            <h1>Professional Agentic Firewall.</h1>
+            <p className="creed">{CREED}</p>
+            <p className="lede">Five locks between your agent and your funds. <span className="nowrap">AgentGuard</span> is an on-chain vault for the money your AI agent operates. The contract checks every transfer against rules you set. Pass all five and it sends. Fail one and it never leaves the vault.</p>
             <div className="cta">
               <button className="btn btn-primary" onClick={onConnect}><Wallet size={17} /> Connect wallet</button>
               <a className="btn btn-ghost" href="#locks">See the five locks</a>
@@ -133,6 +114,7 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
               <ul className="play-log">
                 {log.map((v) => (
                   <li key={v.id} className={v.lock < 0 ? 'ok' : 'no'}>
+                    <BoltMeter failed={v.lock} />
                     <span>{v.amount} {symbol} to {v.to}</span>
                     <b>{v.lock < 0 ? 'Sent' : `Stopped at lock ${v.lock + 1}: ${STOPPED[v.lock]}`}</b>
                   </li>
@@ -151,9 +133,9 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
             <p>Your agent can be tricked, confused or simply wrong. The vault can’t be talked into anything. The rules live on-chain, so no prompt and no dashboard can skip them.</p>
           </div>
           <ol className="lock-list">
-            {LOCKS.map(([name, text], i) => (
+            {LOCKS.map((l, i) => (
               <li
-                key={name}
+                key={l.id}
                 className={lock === i ? 'on' : ''}
                 tabIndex={0}
                 onMouseEnter={() => setLock(i)}
@@ -161,9 +143,9 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
                 onFocus={() => setLock(i)}
                 onBlur={() => setLock(-1)}
               >
-                <div className="lock-id"><LockGlyph n={i} /><b>Lock {i + 1}</b></div>
-                <strong>{name}</strong>
-                <span>{text}</span>
+                <div className="lock-id"><LockIcon n={i} size={34} /><b>{l.id} {l.name}</b></div>
+                <strong>{l.rule}</strong>
+                <span>{l.text}</span>
               </li>
             ))}
           </ol>
@@ -198,7 +180,7 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
           <div>
             <div className="sec-head">
               <h2>Bring your own agent.</h2>
-              <p>AgentGuard doesn’t build agents. Use any framework, any model, any strategy. The vault only cares which wallet is asking and whether the transfer fits your rules.</p>
+              <p><span className="nowrap">AgentGuard</span> doesn’t build agents. Use any framework, any model, any strategy. The vault only cares which wallet is asking and whether the transfer fits your rules.</p>
             </div>
             <ol className="steps">
               {STEPS.map(([name, text], i) => (
@@ -260,7 +242,7 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
             </div>
             <div className="scope-note">
               <h3>Keep in mind</h3>
-              <p>Only assets held by the vault are protected. Anything left in an ordinary agent wallet is outside AgentGuard.</p>
+              <p>Only assets held by the vault are protected. Anything left in an ordinary agent wallet is outside <span className="nowrap">AgentGuard</span>.</p>
               <p>This build runs on Robinhood Chain {net} (chain ID {chainId}). Review and independently audit the contracts before any mainnet use.</p>
             </div>
           </div>
@@ -268,8 +250,8 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
       </section>
 
       <section className="closing">
-        <Guilloche />
         <div className="wrap closing-in">
+          <p className="creed">{CREED}</p>
           <h2>Put a vault between your agent and your funds.</h2>
           <p>Connect the wallet that will own it. Creating the vault is one transaction.</p>
           <button className="btn btn-primary" onClick={onConnect}><Wallet size={17} /> Connect wallet</button>
@@ -280,7 +262,7 @@ export default function Landing({ onConnect, networkName, chainId, factoryAddres
         <div className="wrap lfoot-in">
           <div>
             <Brand href="#top" />
-            <p>AgentGuard V1. An on-chain permission vault for AI agents.</p>
+            <p><span className="nowrap">AgentGuard</span> V1. An on-chain permission vault for AI agents. {CREED}</p>
           </div>
           <ul>
             {factoryAddress && base && (

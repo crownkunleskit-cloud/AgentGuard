@@ -145,7 +145,7 @@ export default function AgentHealthView(p: Props) {
         </section>
 
         <section className="panel">
-          <div className="panel-head"><div><h3>Approved recipients &amp; token permissions</h3><p>AgentGuard V1 applies these vault-wide, so they apply to every agent, not just this one.</p></div></div>
+          <div className="panel-head"><div><h3>Approved recipients &amp; token permissions</h3><p><span className="nowrap">AgentGuard</span> V1 applies these vault-wide, so they apply to every agent, not just this one.</p></div></div>
           {p.permissions ? (
             <>
               <b className="hsub">Approved recipients ({p.permissions.recipients.length})</b>

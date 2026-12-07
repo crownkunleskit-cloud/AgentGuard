@@ -105,13 +105,7 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
       const oy = (rn: number) => by - st.py * rn * R * 0.075;
       const H_ = hl.current;
 
-      const glow = x.createRadialGradient(bx, by, 0, bx, by, R * 0.6);
-      glow.addColorStop(0, 'rgba(190,215,255,.18)');
-      glow.addColorStop(1, 'rgba(190,215,255,0)');
-      x.fillStyle = glow;
-      x.beginPath(); x.arc(bx, by, R * 0.6, 0, TAU); x.fill();
-
-      x.font = `600 ${Math.max(7.5, R * 0.031)}px "Hanken Grotesk", system-ui, sans-serif`;
+      x.font = `500 ${Math.max(7.5, R * 0.029)}px "Geist Mono", ui-monospace, monospace`;
 
       for (let i = 0; i < 5; i++) {
         const rn = ringR(i);
@@ -123,13 +117,11 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
         const start = -Math.PI / 2 + i;
 
         x.lineWidth = on ? 1.8 : 1;
-        x.strokeStyle = on ? 'rgba(217,178,106,.95)' : 'rgba(142,153,171,.42)';
-        if (on) { x.shadowColor = 'rgba(217,178,106,.7)'; x.shadowBlur = 14; }
+        x.strokeStyle = on ? 'rgba(245,185,66,.95)' : 'rgba(140,147,160,.42)';
         x.beginPath(); x.arc(cx, cy, r, start, start + TAU * p); x.stroke();
-        x.shadowBlur = 0;
 
         x.lineWidth = 1;
-        x.strokeStyle = `rgba(142,153,171,${0.16 * p})`;
+        x.strokeStyle = `rgba(140,147,160,${0.16 * p})`;
         x.beginPath(); x.arc(cx, cy, r - R * 0.034, 0, TAU); x.stroke();
 
         const n = 36 + i * 18;
@@ -139,10 +131,10 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
           x.moveTo(cx + ca * (r - l), cy + sa * (r - l));
           x.lineTo(cx + ca * r, cy + sa * r);
         }
-        x.strokeStyle = `rgba(142,153,171,${0.55 * p})`;
+        x.strokeStyle = `rgba(140,147,160,${0.55 * p})`;
         x.stroke();
 
-        x.strokeStyle = `rgba(238,240,242,${0.6 * p})`;
+        x.strokeStyle = `rgba(236,232,223,${0.6 * p})`;
         x.lineWidth = 2.5;
         for (let j = 0; j < 3; j++) {
           const b = -rot * 1.6 + (j * TAU) / 3 + i;
@@ -151,12 +143,12 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
 
         if (st.heat[i] > 0) {
           st.heat[i] = Math.max(0, st.heat[i] - dt * 1.2);
-          x.strokeStyle = `rgba(255,91,58,${0.55 * st.heat[i]})`;
+          x.strokeStyle = `rgba(255,107,94,${0.55 * st.heat[i]})`;
           x.lineWidth = 1.5;
           x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke();
         }
 
-        x.fillStyle = `rgba(217,178,106,${(H_ >= 0 && !on ? 0.45 : 0.95) * p})`;
+        x.fillStyle = `rgba(245,185,66,${(H_ >= 0 && !on ? 0.45 : 0.95) * p})`;
         arcText(`${i + 1}   ${LABELS[i]}`, cx, cy, r + R * 0.02, rot * 0.6 + i * 1.3);
       }
 
@@ -191,21 +183,18 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
         if (p.s !== 1) {
           const tr = Math.max(0, p.r - 0.17);
           const tx = ox(tr) + ca * tr * R, ty = oy(tr) + sa * tr * R;
-          const g = x.createLinearGradient(tx, ty, hx, hy);
-          g.addColorStop(0, 'rgba(200,225,255,0)');
-          g.addColorStop(1, `rgba(222,236,255,${0.95 * p.life})`);
-          x.strokeStyle = g; x.lineWidth = 2;
+          x.strokeStyle = `rgba(79,209,165,${0.8 * p.life})`; x.lineWidth = 2;
           x.beginPath(); x.moveTo(tx, ty); x.lineTo(hx, hy); x.stroke();
-          x.fillStyle = `rgba(255,255,255,${p.life})`;
+          x.fillStyle = `rgba(236,232,223,${p.life})`;
           x.beginPath(); x.arc(hx, hy, 2.8, 0, TAU); x.fill();
         } else {
           const e = 1 - p.life;
-          x.strokeStyle = `rgba(255,91,58,${p.life})`;
+          x.strokeStyle = `rgba(255,107,94,${p.life})`;
           x.lineWidth = 3.5;
           x.beginPath(); x.arc(ox(p.r), oy(p.r), p.r * R, p.a - 0.24, p.a + 0.24); x.stroke();
           x.lineWidth = 1.5;
           x.beginPath(); x.arc(hx, hy, 5 + e * 28, 0, TAU); x.stroke();
-          x.fillStyle = `rgba(255,91,58,${Math.min(1, p.life * 1.6)})`;
+          x.fillStyle = `rgba(255,107,94,${Math.min(1, p.life * 1.6)})`;
           x.beginPath(); x.arc(hx, hy, 4.2, 0, TAU); x.fill();
         }
       }
@@ -215,7 +204,7 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
         f.life -= dt * 2.1;
         if (f.life <= 0) continue;
         const rn = ringR(f.k);
-        x.strokeStyle = `rgba(222,236,255,${f.life})`;
+        x.strokeStyle = `rgba(79,209,165,${f.life})`;
         x.lineWidth = 3;
         x.beginPath(); x.arc(ox(rn), oy(rn), R * rn, f.a - 0.15, f.a + 0.15); x.stroke();
       }
@@ -223,9 +212,9 @@ const Rings = forwardRef<RingsHandle, Props>(function Rings({ highlight, onVerdi
       x.lineCap = 'butt';
 
       const core = ease(st.t / 0.6);
-      x.fillStyle = '#EEF0F2';
+      x.fillStyle = '#ECE8DF';
       x.beginPath(); x.arc(bx, by, R * 0.034 * core, 0, TAU); x.fill();
-      x.strokeStyle = 'rgba(238,240,242,.45)';
+      x.strokeStyle = 'rgba(236,232,223,.45)';
       x.lineWidth = 1;
       x.beginPath(); x.arc(bx, by, R * (0.078 + Math.sin(st.t * 2) * 0.008) * core, 0, TAU); x.stroke();
     };

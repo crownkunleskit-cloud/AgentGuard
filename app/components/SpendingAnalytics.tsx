@@ -107,7 +107,7 @@ function AnalyticsView(p: ViewProps) {
           <div className="sa-tile sa-muted"><small>Failed attempts (not counted)</small><b>{p.failedState === 'unavailable' ? <NA /> : summary.failedAttempts}</b></div>
         </div>
         {!summary.byAsset.length && <p className="empty">No successful agent transfers in this period.</p>}
-        <small className="help">Each token has its own total. Different tokens are never added together, and no USD value is shown because AgentGuard has no price source.</small>
+        <small className="help">Each token has its own total. Different tokens are never added together, and no USD value is shown because <span className="nowrap">AgentGuard</span> has no price source.</small>
       </section>
 
       {/* B. Over time */}
