@@ -168,6 +168,20 @@ A new **Spending Analytics** page (sidebar, below Security Alerts) shows how reg
 - Limit utilization reuses the live `agents(address)` read from Agent Health. ERC-20 daily limits are vault-wide and are not read, so only native-coin utilization is shown.
 - Isolated: `app/lib/spendingAnalytics.ts` (pure logic), `app/components/SpendingAnalytics.tsx` (UI with its own error boundary), `test/spendingAnalytics.test.ts`, appended `.sa-*` styles, and a small wiring change in `app/page.tsx`. No polling and no new environment variables.
 
-## Advanced Insights
+## $AGENTGUARD Token-Gated Access
 
-Every feature is open to every user. No token balance, membership or tier is checked. The **Advanced Insights** page adds extra analytics, monitoring, posture checks and CSV/JSON reports, computed from the vault data the app already loads.
+Membership adds two pages, **Membership** and **Holder Insights**. It is an additive utility layer. Every essential security function stays free and ungated: wallet connection, vault, agents, permissions, recipients, limits, native and ERC-20 transfers, Emergency Pause, revocation, and the existing Health, Risk Insights, Profiles, Alerts, Spending Analytics and Activity pages.
+
+**Token:** AgentGuard ($AGENTGUARD), `0x089bf96608a632fdf2a5c60ea073450d09769075`, Robinhood Chain Mainnet (chain ID 4663), 18 decimals.
+
+| Level | Balance | Unlocks |
+| --- | --- | --- |
+| 1 Public | any | everything essential (above) |
+| 2 Holder | >= 1,000,000 | Enhanced Spending Analytics, Additional Agent Risk Insights, Extended Security Activity Visibility, Enhanced Agent Monitoring, Agent Monitoring Report (CSV) |
+| 3 Premium | >= 10,000,000 | all Holder features, plus Advanced Spending Analytics, Advanced Agent Risk Insights, Extended Monitoring & Reporting (JSON), Premium Security Insights, Recipient Exposure Review |
+
+**How verification works** (`app/lib/membership.ts`): read-only JSON-RPC against the public Robinhood Chain RPC first, then the wallet provider. A balance counts only if `eth_chainId` is 4663, the token address has contract code, `decimals()` returns 18, and `balanceOf(wallet)` returns a valid 32-byte word. Any failure, a wrong network, or a missing/invalid contract gives the Public tier. The tier is derived from the verified balance on every render, is never stored, and cannot be set from the UI. It is recomputed when the wallet or network changes and every 60 seconds while the tab is visible. A stale read for a previous wallet is discarded. No approval, transfer, signature or purchase is ever requested, and no keys are touched.
+
+**Extending tiers or features:** add an entry to `TIERS` or `FEATURES` in `app/lib/membership.ts` and render it with `<Gate>` on the Holder Insights page.
+
+**Limitations of the gating (please read):** AgentGuard has no server (no `app/api` routes), so the tier check runs in the browser. Anyone who edits the front-end code or uses developer tools can show the gated views for themselves. This is a convenience entitlement, not a security boundary, and it is not server-enforced. The gated views are computed only from the user's own on-chain vault data, so nothing secret is exposed and no funds are put at risk. Truly enforced gating would need a server that verifies a wallet signature and reads the balance itself; that is not part of this release. No verified trading or purchase URL was available, so none is shown; the only link is to the official contract on the Blockscout explorer. Token amounts for non-native assets in Holder Insights are shown as raw units because the page makes no extra token metadata reads. No new environment variables are required: the token address, chain and public RPC are constants, and the existing `NEXT_PUBLIC_*` settings are unchanged.

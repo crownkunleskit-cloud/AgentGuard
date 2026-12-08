@@ -1,4 +1,4 @@
-// Advanced insight logic. Pure functions over data the app already loads (log entries, health, risk, analytics).
+// Holder and Premium insight logic. Pure functions over data the app already loads (log entries, health, risk, analytics).
 // No new network reads, no invented values: anything that cannot be computed is reported as unavailable / unknown.
 import type { LogEntry } from './activityLog';
 import { INACTIVITY_DAYS, type AgentHealth } from './agentHealth';
@@ -9,7 +9,7 @@ const DAY = 86400;
 const low = (a?: string) => (a || '').toLowerCase();
 const pm = (part: bigint, whole: bigint) => (whole > 0n ? Number((part * 1000n) / whole) / 10 : null); // percent with one decimal, null if undefined
 
-/* ───────── Enhanced Spending Analytics ───────── */
+/* ───────── HOLDER: Enhanced Spending Analytics ───────── */
 export type TrendRow = { asset: AssetKey; last7: bigint; prior7: bigint; changePct: number | null; txLast7: number; txPrior7: number };
 /** Last 7 days vs the 7 days before, per asset, successful transfers only. changePct is null when the prior window is zero. Undated rows are excluded and counted. */
 export function spendingTrend(txs: SpendTx[], now: number): { rows: TrendRow[]; busiestHour: { hour: number; count: number } | null; undated: number } {
@@ -29,19 +29,19 @@ export function spendingTrend(txs: SpendTx[], now: number): { rows: TrendRow[]; 
   return { rows, busiestHour: max > 0 ? { hour: hours.indexOf(max), count: max } : null, undated };
 }
 
-/* ───────── Additional Agent Risk Insights ───────── */
+/* ───────── HOLDER: Additional Agent Risk Insights ───────── */
 export type RiskFactor = { agent: string; score: number | null; level: AgentRisk['level']; factors: { title: string; kind: string; points: number; count: number }[] };
 export function riskFactors(risk: AgentRisk[]): RiskFactor[] {
   return risk.map(r => ({ agent: low(r.address), score: r.score, level: r.level, factors: [...r.findings].sort((a, b) => b.points - a.points || (a.title < b.title ? -1 : 1)).map(f => ({ title: f.title, kind: f.kind, points: f.points, count: f.count })) }))
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (a.agent < b.agent ? -1 : 1));
 }
 
-/* ───────── Extended Security Activity Visibility ───────── */
+/* ───────── HOLDER: Extended Security Activity Visibility ───────── */
 export function securityTimeline(entries: LogEntry[], limit = 100): LogEntry[] {
   return entries.filter(e => e.categories.includes('security')).sort((a, b) => b.blockNumber - a.blockNumber || b.index - a.index).slice(0, limit);
 }
 
-/* ───────── Enhanced Agent Monitoring (+ report) ───────── */
+/* ───────── HOLDER: Enhanced Agent Monitoring (+ report) ───────── */
 export type MonitorRow = {
   agent: string; status: string; registration: string; authorization: string;
   lastActivityTs: number | null; lastActivityState: AgentHealth['lastActivityState'];
@@ -80,7 +80,7 @@ export function monitoringCsv(rows: MonitorRow[]): string {
   return [head.join(','), ...lines].join('\n');
 }
 
-/* ───────── Advanced Spending Analytics ───────── */
+/* ───────── PREMIUM: Advanced Spending Analytics ───────── */
 export type Share = { key: string; amount: bigint; count: number; sharePct: number | null };
 export type Concentration = { asset: AssetKey; total: bigint; count: number; byAgent: Share[]; byRecipient: Share[]; topAgentPct: number | null; topRecipientPct: number | null };
 export function spendConcentration(txs: SpendTx[]): Concentration[] {
@@ -99,7 +99,7 @@ export function spendConcentration(txs: SpendTx[]): Concentration[] {
   }).sort((a, b) => b.count - a.count || (a.asset < b.asset ? -1 : 1));
 }
 
-/* ───────── Advanced Agent Risk Insights ───────── */
+/* ───────── PREMIUM: Advanced Agent Risk Insights ───────── */
 export type RiskBreakdown = { agent: string; score: number | null; level: AgentRisk['level']; confidence: AgentRisk['confidence']; confirmedPoints: number; behaviouralPoints: number; behaviouralRaw: number; notScored: string[]; checksNotPerformed: string[]; nextAction: string };
 export function riskBreakdown(risk: AgentRisk[]): RiskBreakdown[] {
   return risk.map(r => ({
@@ -108,7 +108,7 @@ export function riskBreakdown(risk: AgentRisk[]): RiskBreakdown[] {
   })).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (a.agent < b.agent ? -1 : 1));
 }
 
-/* ───────── Security Posture Checks ───────── */
+/* ───────── PREMIUM: Premium Security Insights (posture checks) ───────── */
 export type Check = { id: string; title: string; state: 'ok' | 'attention' | 'info' | 'unknown'; detail: string };
 export type PostureInput = { health: AgentHealth[]; util: Utilization[]; risk: AgentRisk[]; globalPaused: boolean | null; permissions: { recipients: string[]; tokens: readonly unknown[] } | null; now: number };
 export function postureChecks(i: PostureInput): Check[] {
@@ -131,7 +131,7 @@ export function postureChecks(i: PostureInput): Check[] {
   return out;
 }
 
-/* ───────── Recipient Exposure Review ───────── */
+/* ───────── PREMIUM: Recipient Exposure Review ───────── */
 export type Exposure = { recipient: string; agents: string[]; count: number; reasons: string[] };
 /** Recipients paid by 2+ agents, or holding >= `sharePct` percent of an asset's total spend (with at least `minTx` transfers in that asset). */
 export function recipientExposure(txs: SpendTx[], sharePct = 50, minTx = 3): Exposure[] {
@@ -144,7 +144,7 @@ export function recipientExposure(txs: SpendTx[], sharePct = 50, minTx = 3): Exp
   return [...by.entries()].filter(([, v]) => v.reasons.length).map(([recipient, v]) => ({ recipient, agents: [...v.agents].sort(), count: v.count, reasons: v.reasons })).sort((a, b) => b.reasons.length - a.reasons.length || b.count - a.count || (a.recipient < b.recipient ? -1 : 1));
 }
 
-/* ───────── Extended Monitoring & Reporting (JSON) ───────── */
+/* ───────── PREMIUM: Extended Monitoring & Reporting (JSON) ───────── */
 const jsonSafe = (_k: string, v: unknown) => (typeof v === 'bigint' ? v.toString() : v);
 export function securityReportJson(i: { vault: string; chainId: number; now: number; monitor: MonitorRow[]; risk: AgentRisk[]; checks: Check[]; securityEvents: LogEntry[] }): string {
   return JSON.stringify({

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserProvider, Contract, Interface, JsonRpcProvider, formatEther, parseEther, isAddress, zeroPadValue } from 'ethers';
-import { Activity, Bot, ChevronRight, CircleAlert, Copy, ExternalLink, Fingerprint, Bell, HeartPulse, LockKeyhole, Pause, Play, Plus, Power, RefreshCw, TrendingUp, ShieldAlert, SlidersHorizontal, ShieldCheck, Wallet, X } from 'lucide-react';
+import { Activity, Bot, ChevronRight, CircleAlert, Copy, ExternalLink, Fingerprint, Bell, HeartPulse, LockKeyhole, Pause, Play, Plus, Power, RefreshCw, TrendingUp, Gem, ShieldAlert, SlidersHorizontal, ShieldCheck, Wallet, X } from 'lucide-react';
 import Landing from './components/Landing';
 import { Brand } from './components/Mark';
 import { BoltMeter, CREED, LOCKS, LockIcon } from './components/Locks';
@@ -13,6 +13,8 @@ import AgentRiskView from './components/AgentRisk';
 import AgentProfilesSection from './components/AgentProfiles';
 import SecurityAlertsSection from './components/SecurityAlerts';
 import SpendingAnalyticsSection from './components/SpendingAnalytics';
+import MembershipSection from './components/Membership';
+import MembershipWatcher from './components/MembershipWatcher';
 import HolderInsightsSection from './components/HolderInsights';
 import { computeRisk } from './lib/agentRisk';
 import { computeHealth, currentPermissions, type FailedDataState, type LiveAgent } from './lib/agentHealth';
@@ -23,7 +25,7 @@ type Agent = { address: string; registered: boolean; paused: boolean; maxNativeP
 type EventRow = { title: string; detail: string; hash: string; block: number; kind: 'good' | 'bad' | 'neutral' };
 type AgentsState = 'loading' | 'ok' | 'error';
 const LOG_FILTERS: { id: LogFilter; label: string }[] = [{ id: 'all', label: 'All activity' }, { id: 'transaction', label: 'Transactions' }, { id: 'agent', label: 'Agent activity' }, { id: 'security', label: 'Security events' }];
-type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Advanced Insights' | 'Settings';
+type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Membership' | 'Holder Insights' | 'Settings';
 type Modal = 'agent' | 'recipient' | 'token' | 'fund' | 'withdraw' | 'limits' | 'revoke' | '';
 
 /* ───────── Contracts and network: unchanged from the original build ───────── */
@@ -68,12 +70,13 @@ const NAV: { page: Page; icon: React.ReactNode }[] = [
   { page: 'Agent Profiles', icon: <ShieldCheck /> },
   { page: 'Security Alerts', icon: <Bell /> },
   { page: 'Spending Analytics', icon: <TrendingUp /> },
-  { page: 'Advanced Insights', icon: <ShieldCheck /> },
+  { page: 'Membership', icon: <Gem /> },
+  { page: 'Holder Insights', icon: <ShieldCheck /> },
   { page: 'Settings', icon: <LockKeyhole /> },
 ];
 
 // Sidebar section headings, shown above the first page of each group. Presentation only.
-const NAV_GROUPS: Partial<Record<Page, string>> = { 'Overview': 'Control', 'Agent Health': 'Monitoring' };
+const NAV_GROUPS: Partial<Record<Page, string>> = { 'Overview': 'Control', 'Agent Health': 'Monitoring', 'Membership': 'Account' };
 
 const MODAL_COPY: Record<Exclude<Modal, ''>, { title: string; text: string }> = {
   agent: { title: 'Register an agent', text: 'Register the wallet address your AI agent will use to call the protected vault. Never share its private key.' },
@@ -229,7 +232,7 @@ export default function Home() {
   useEffect(() => { if (!window.ethereum) return; const onAccounts = (a: string[]) => { setAccount(a[0] || ''); setVaultAddress(''); }; const onChain = (c: string) => { setChain(Number(c)); setVaultAddress(''); }; window.ethereum.on?.('accountsChanged', onAccounts); window.ethereum.on?.('chainChanged', onChain); return () => { window.ethereum?.removeListener?.('accountsChanged', onAccounts); window.ethereum?.removeListener?.('chainChanged', onChain); }; }, []);
   useEffect(() => { let live = true; (async () => { if (!account || !chain || !factoryAddress || !chainId || chain !== chainId) return; try { const c = new Contract(factoryAddress, FACTORY_ABI, provider()); const v = await c.vaultOf(account); if (live && v !== ZERO) setVaultAddress(v); else if (live) setVaultAddress(''); } catch (e: any) { notify('Could not read factory. Check the configured factory address and network.'); } })(); return () => { live = false; }; }, [account, chain, provider]);
   useEffect(() => { setLogs([]); setLogsState('loading'); setLogsError(''); setLogsNote(''); setLogLimit(100); }, [vaultAddress]);
-  useEffect(() => { if ((page === 'Activity' || page === 'Agent Health' || page === 'Risk Insights' || page === 'Agent Profiles' || page === 'Security Alerts' || page === 'Spending Analytics' || page === 'Advanced Insights') && vaultAddress && account && chain === chainId) loadLogs(); }, [page, vaultAddress, account, chain, loadLogs]);
+  useEffect(() => { if ((page === 'Activity' || page === 'Agent Health' || page === 'Risk Insights' || page === 'Agent Profiles' || page === 'Security Alerts' || page === 'Spending Analytics' || page === 'Holder Insights') && vaultAddress && account && chain === chainId) loadLogs(); }, [page, vaultAddress, account, chain, loadLogs]);
   useEffect(() => { healthRun.current++; setHealthLive(null); setHealthBusy(false); }, [vaultAddress]);
 
   // Agent Health: every agent ever registered (from the logs, so revoked agents are included) plus the live-registered ones.
@@ -238,7 +241,7 @@ export default function Home() {
   // Live reads (authorization, pause state, approved recipients/tokens) run each time the page opens or is refreshed. A failed read is
   // recorded as a failure (shown as Unknown / Unavailable), never as "not registered" or "none".
   useEffect(() => {
-    if ((page !== 'Agent Health' && page !== 'Risk Insights' && page !== 'Agent Profiles' && page !== 'Security Alerts' && page !== 'Spending Analytics' && page !== 'Advanced Insights') || !vaultAddress || !account || chain !== chainId) return;
+    if ((page !== 'Agent Health' && page !== 'Risk Insights' && page !== 'Agent Profiles' && page !== 'Security Alerts' && page !== 'Spending Analytics' && page !== 'Holder Insights') || !vaultAddress || !account || chain !== chainId) return;
     const vault = vaultAddress; const run = ++healthRun.current; setHealthBusy(true);
     (async () => {
       const live = new Map<string, LiveAgent>(); let globalPaused: boolean | null = null; let permissions: HealthPermissions | null = null;
@@ -319,6 +322,7 @@ export default function Home() {
 
   return (
     <div className="app">
+      <MembershipWatcher account={account} chain={chain} />{/* read-only $AGENTGUARD balance verification; renders nothing and never touches app state */}
       <aside className={`rail ${menuOpen ? 'is-open' : ''}`}>
         <div className="rail-head">
           <Brand />
@@ -349,7 +353,7 @@ export default function Home() {
         <header className="top">
           <div>
             <small>Workspace / {page}</small>
-            <h1>{page === 'Overview' ? 'Security overview' : page === 'Activity' ? 'Activity & Security Logs' : page === 'Agent Health' ? 'Agent Health Monitoring' : page === 'Risk Insights' ? 'Agent Risk Insights' : page === 'Agent Profiles' ? 'Agent Security Profiles' : page === 'Security Alerts' ? 'Security Alerts' : page === 'Spending Analytics' ? 'Spending Analytics' : page}</h1>
+            <h1>{page === 'Overview' ? 'Security overview' : page === 'Activity' ? 'Activity & Security Logs' : page === 'Agent Health' ? 'Agent Health Monitoring' : page === 'Risk Insights' ? 'Agent Risk Insights' : page === 'Agent Profiles' ? 'Agent Security Profiles' : page === 'Security Alerts' ? 'Security Alerts' : page === 'Spending Analytics' ? 'Spending Analytics' : page === 'Membership' ? '$AGENTGUARD Membership' : page === 'Holder Insights' ? 'Holder Insights' : page}</h1>
           </div>
           <div className="top-actions">
             <span className="net"><i />Robinhood Chain <em>{networkName.toLowerCase()}</em></span>
@@ -610,13 +614,18 @@ export default function Home() {
               />
             )}
 
-            {page === 'Advanced Insights' && (
+            {page === 'Membership' && (
+              // Membership only READS the $AGENTGUARD balance from the official token contract. It is independent of agents, vaults and logs.
+              <MembershipSection account={account} chain={chain} explorerBase={explorerBase} />
+            )}
+
+            {page === 'Holder Insights' && (
               <HolderInsightsSection
-                loading={!healthLive || (logsState === 'loading' && !logs.length) || healthAddrs.some(a => !healthLive.live.has(a))}
+                account={account} loading={!healthLive || (logsState === 'loading' && !logs.length) || healthAddrs.some(a => !healthLive.live.has(a))}
                 wrongChain={chain !== chainId} chain={chain} chainId={chainId} vault={vaultAddress}
                 live={healthLive} entries={logsState === 'ok' ? logs : null} failedState={failedState} knownAgents={agents.map(a => a.address)}
                 refreshing={busy || healthBusy || logsState === 'loading'} onRefresh={refreshHealth}
-                short={short} nativeSymbol={SYMBOL}
+                explorerBase={explorerBase} short={short} nativeSymbol={SYMBOL}
               />
             )}
 
