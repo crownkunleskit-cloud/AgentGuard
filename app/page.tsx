@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserProvider, Contract, Interface, JsonRpcProvider, formatEther, parseEther, isAddress, zeroPadValue } from 'ethers';
-import { Activity, Bot, ChevronRight, CircleAlert, Copy, ExternalLink, Fingerprint, Bell, HeartPulse, LockKeyhole, Pause, Play, Plus, Power, RefreshCw, TrendingUp, Gem, ShieldAlert, SlidersHorizontal, ShieldCheck, Wallet, X } from 'lucide-react';
+import { Activity, Bot, ChevronRight, CircleAlert, Copy, ExternalLink, Fingerprint, Bell, HeartPulse, LockKeyhole, Pause, Play, Plus, Power, RefreshCw, TrendingUp, Gem, Atom, ShieldAlert, SlidersHorizontal, ShieldCheck, Wallet, X } from 'lucide-react';
 import Landing from './components/Landing';
 import { Brand } from './components/Mark';
 import { BoltMeter, CREED, LOCKS, LockIcon } from './components/Locks';
@@ -14,6 +14,7 @@ import AgentProfilesSection from './components/AgentProfiles';
 import SecurityAlertsSection from './components/SecurityAlerts';
 import SpendingAnalyticsSection from './components/SpendingAnalytics';
 import MembershipSection from './components/Membership';
+import QuantumReadinessSection from './components/QuantumReadiness';
 import MembershipWatcher from './components/MembershipWatcher';
 import HolderInsightsSection from './components/HolderInsights';
 import { computeRisk } from './lib/agentRisk';
@@ -25,7 +26,7 @@ type Agent = { address: string; registered: boolean; paused: boolean; maxNativeP
 type EventRow = { title: string; detail: string; hash: string; block: number; kind: 'good' | 'bad' | 'neutral' };
 type AgentsState = 'loading' | 'ok' | 'error';
 const LOG_FILTERS: { id: LogFilter; label: string }[] = [{ id: 'all', label: 'All activity' }, { id: 'transaction', label: 'Transactions' }, { id: 'agent', label: 'Agent activity' }, { id: 'security', label: 'Security events' }];
-type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Membership' | 'Holder Insights' | 'Settings';
+type Page = 'Overview' | 'My agents' | 'Permissions' | 'Activity' | 'Agent Health' | 'Risk Insights' | 'Agent Profiles' | 'Security Alerts' | 'Spending Analytics' | 'Quantum Readiness' | 'Membership' | 'Holder Insights' | 'Settings';
 type Modal = 'agent' | 'recipient' | 'token' | 'fund' | 'withdraw' | 'limits' | 'revoke' | '';
 
 /* ───────── Contracts and network: unchanged from the original build ───────── */
@@ -70,13 +71,14 @@ const NAV: { page: Page; icon: React.ReactNode }[] = [
   { page: 'Agent Profiles', icon: <ShieldCheck /> },
   { page: 'Security Alerts', icon: <Bell /> },
   { page: 'Spending Analytics', icon: <TrendingUp /> },
+  { page: 'Quantum Readiness', icon: <Atom /> },
   { page: 'Membership', icon: <Gem /> },
   { page: 'Holder Insights', icon: <ShieldCheck /> },
   { page: 'Settings', icon: <LockKeyhole /> },
 ];
 
 // Sidebar section headings, shown above the first page of each group. Presentation only.
-const NAV_GROUPS: Partial<Record<Page, string>> = { 'Overview': 'Control', 'Agent Health': 'Monitoring', 'Membership': 'Account' };
+const NAV_GROUPS: Partial<Record<Page, string>> = { 'Overview': 'Control', 'Agent Health': 'Monitoring', 'Quantum Readiness': 'Research', 'Membership': 'Account' };
 
 const MODAL_COPY: Record<Exclude<Modal, ''>, { title: string; text: string }> = {
   agent: { title: 'Register an agent', text: 'Register the wallet address your AI agent will use to call the protected vault. Never share its private key.' },
@@ -613,6 +615,8 @@ export default function Home() {
                 }}
               />
             )}
+
+            {page === 'Quantum Readiness' && <QuantumReadinessSection />}
 
             {page === 'Membership' && (
               // Membership only READS the $AGENTGUARD balance from the official token contract. It is independent of agents, vaults and logs.
